@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Swim~Swim~ Water falling off your skin</title>
+    <style>
+        /* 기본 스타일 초기화 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            font-family: 'Malgun Gothic', dotum, sans-serif;
+            overflow: hidden;
+            background-color: #e0f7fa; /* 수영장 느낌의 베이스 배경색 */
+        }
+
+        /* 화면 분할 컨테이너 */
+        .container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 왼쪽 사이드바 테마 스타일링 */
+        .sidebar {
+            width: 380px;
+            height: 100%;
+            background-color: rgba(240, 250, 255, 0.96);
+            display: flex;
+            flex-direction: column;
+            border-right: 2px solid #bce3f7;
+            z-index: 10;
+            box-shadow: 3px 0 15px rgba(0,0,0,0.1);
+        }
+
+        /* 시원한 풀장 분위기의 헤더 영역 */
+        .pool-header {
+            width: 100%;
+            padding: 22px 15px;
+            background: linear-gradient(135deg, #4fc3f7, #0288d1);
+            color: white;
+            text-align: center;
+            border-bottom: 3px solid #01579b;
+        }
+        .pool-header h1 {
+            font-size: 25px;
+            font-family: 'Comic Sans MS', sans-serif;
+            font-weight: 900;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            margin-bottom: 4px;
+        }
+        .pool-header p {
+            font-size: 12px;
+            letter-spacing: 0.5px;
+            opacity: 0.9;
+        }
+
+        /* 검색 박스 */
+        .search-box {
+            padding: 18px 15px;
+            background-color: #fff;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .search-form {
+            display: flex;
+            gap: 8px;
+        }
+        .search-input {
+            flex: 1;
+            padding: 11px;
+            border: 2px solid #4fc3f7;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            padding-left: 18px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .search-input:focus {
+            border-color: #0288d1;
+        }
+        .search-button {
+            padding: 11px 20px;
+            background: linear-gradient(to bottom, #4fc3f7, #29b6f6);
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            color: white;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+            transition: all 0.2s;
+        }
+        .search-button:hover {
+            background: #0288d1;
+            transform: translateY(-1px);
+        }
+
+        /* 결과 리스트 스크롤 영역 */
+        .result-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            list-style: none;
+        }
+        .result-item {
+            padding: 16px;
+            border-bottom: 1px solid #eaeaea;
+            background-color: #fff;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+            transition: all 0.2s ease-in-out;
+            border: 1px solid transparent;
+        }
+        .result-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(79,195,247,0.25);
+            background-color: #f7fcff;
+            border-color: #bce3f7;
+        }
+        .result-item .place-name {
+            font-size: 16px;
+            font-weight: bold;
+            color: #01579b;
+            margin-bottom: 6px;
+        }
+        .result-item .address {
+            font-size: 13px;
+            color: #555;
+            line-height: 1.4;
+        }
+        .result-item .phone {
+            font-size: 12px;
+            color: #0288d1;
+            margin-top: 6px;
+            font-weight: bold;
+        }
+        .result-item .distance {
+            font-size: 12px;
+            color: #ff5722;
+            margin-top: 4px;
+            font-weight: bold;
+        }
+
+        /* 오른쪽 지도 영역 */
+        .map-container {
+            flex: 1;
+            height: 100%;
+        }
+
+        /* 지도 위 튜브 마커 애니메이션 */
+        .tube-marker {
+            font-size: 36px;
+            animation: markerBounce 0.6s ease-in-out infinite alternate;
+            cursor: pointer;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.2));
+        }
+        @keyframes markerBounce {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-8px); }
+        }
+
+        /* 🌊 화면 전체를 부유하는 수영장 캐릭터 애니메이션 레이어 */
+        .full-screen-pool {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* 하단 레이어 클릭 방해 금지 */
+            z-index: 999;
+            overflow: hidden;
+        }
+
+        .floating-character {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+        .floating-character .emoji {
+            font-size: 52px;
+            filter: drop-shadow(0 6px 6px rgba(0,0,0,0.15));
+        }
+        .floating-character .bubble-text {
+            background: rgba(255, 255, 255, 0.88);
+            border: 1.5px solid #4fc3f7;
+            padding: 3px 9px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: bold;
+            color: #01579b;
+            margin-top: -3px;
+            white-space: nowrap;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* 랜덤 느낌의 부유 대각선 애니메이션 패스 */
+        @keyframes driftPath1 {
+            0% { top: 15%; left: -12%; transform: rotate(0deg); }
+            50% { top: 30%; left: 45%; transform: rotate(15deg) translateY(-8px); }
+            100% { top: 20%; left: 112%; transform: rotate(-10deg); }
+        }
+        @keyframes driftPath2 {
+            0% { bottom: -12%; left: 75%; transform: rotate(10deg); }
+            50% { bottom: 35%; left: 40%; transform: rotate(-20deg) translateY(12px); }
+            100% { bottom: 85%; left: -12%; transform: rotate(5deg); }
+        }
+        @keyframes driftPath3 {
+            0% { top: 75%; left: -12%; transform: rotate(-5deg); }
+            50% { top: 55%; left: 50%; transform: rotate(20deg) translateY(-10px); }
+            100% { top: 70%; left: 112%; transform: rotate(0deg); }
+        }
+        @keyframes driftPath4 {
+            0% { top: -12%; left: 25%; transform: rotate(0deg); }
+            50% { top: 45%; left: 70%; transform: rotate(-15deg) translateX(8px); }
+            100% { top: 112%; left: 45%; transform: rotate(15deg); }
+        }
+
+        .char1 { animation: driftPath1 26s linear infinite; }
+        .char2 { animation: driftPath2 32s linear infinite; }
+        .char3 { animation: driftPath3 29s linear infinite; }
+        .char4 { animation: driftPath4 34s linear infinite; }
+
+        /* 💦 Swim~Swim~ 커스텀 모달 팝업 디자인 */
+        .custom-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.7);
+            width: 340px;
+            background: white;
+            border-radius: 22px;
+            box-shadow: 0 15px 35px rgba(1, 87, 155, 0.3);
+            z-index: 10000;
+            padding: 25px;
+            text-align: center;
+            display: none;
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 4px solid #4fc3f7;
+        }
+        .custom-popup.active {
+            display: block;
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        .popup-title {
+            font-size: 26px;
+            color: #00bcd4;
+            font-weight: 900;
+            margin-bottom: 12px;
+            font-family: 'Comic Sans MS', sans-serif;
+            animation: textPulse 0.8s ease-in-out infinite alternate;
+        }
+        @keyframes textPulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.06); }
+        }
+        .popup-place {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #222;
+        }
+        .popup-text {
+            font-size: 13.5px;
+            color: #555;
+            margin-bottom: 7px;
+            line-height: 1.4;
+        }
+        .popup-close-btn {
+            margin-top: 15px;
+            padding: 10px 28px;
+            background: linear-gradient(to right, #4fc3f7, #00bcd4);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 4px 10px rgba(0,188,212,0.3);
+        }
+        .popup-close-btn:hover {
+            background: #0288d1;
+        }
+        .popup-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(1, 87, 155, 0.35);
+            backdrop-filter: blur(1.5px);
+            z-index: 9999;
+            display: none;
+        }
+        .popup-overlay.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="full-screen-pool">
+        <div class="floating-character char1">
+            <span class="emoji">🦩</span>
+            <span class="bubble-text">Just drifting!</span>
+        </div>
+        <div class="floating-character char2">
+            <span class="emoji">🐊</span>
+            <span class="bubble-text">So cool!</span>
+        </div>
+        <div class="floating-character char3">
+            <span class="emoji">🍩</span>
+            <span class="bubble-text">Swim~Swim~!</span>
+        </div>
+        <div class="floating-character char4">
+            <span class="emoji">🐢</span>
+            <span class="bubble-text">Splashing!</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="pool-header">
+                <h1>Swim~Swim~</h1>
+                <p>Water falling off your skin</p>
+            </div>
+
+            <div class="search-box">
+                <form class="search-form" onsubmit="searchPools(event)">
+                    <input type="text" id="keyword" class="search-input" placeholder="수영장 또는 워터파크를 입력하세요!" required>
+                    <button type="submit" class="search-button">🏖️ 검색</button>
+                </form>
+            </div>
+            <ul id="placesList" class="result-list"></ul>
+        </div>
+
+        <div id="map" class="map-container"></div>
+    </div>
+
+    <div id="popupOverlay" class="popup-overlay" onclick="closePopup()"></div>
+    <div id="customPopup" class="custom-popup">
+        <div class="popup-title">💦 Swim~Swim~ 💦</div>
+        <div id="popPlace" class="popup-place">장소명</div>
+        <div id="popAddress" class="popup-text">주소 정보</div>
+        <div
